@@ -233,7 +233,7 @@ jobs:
           for i in 1 2 3; do
             LOG="$GITHUB_WORKSPACE/build_$i.log"
             set +e
-            $CMD assembleDebug --no-daemon 2>&1 | tee "$LOG"
+            $CMD :app:compileDebugKotlin assembleDebug --no-daemon --stacktrace --info 2>&1 | tee "$LOG"
             rc=${PIPESTATUS[0]}
             set -e
             if [ "$rc" -eq 0 ]; then exit 0; fi
@@ -262,3 +262,14 @@ jobs:
         with:
           name: app-debug-apk
           path: project/**/build/outputs/apk/debug/*.apk
+
+      - name: Upload build diagnostics (always)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-diagnostics-${{ github.run_id }}
+          path: |
+            build_*.log
+            project/**/build/reports/**
+          if-no-files-found: warn
+          retention-days: 14
