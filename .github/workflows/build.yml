@@ -1,4 +1,4 @@
-# wf-v5
+# wf-v7
 name: Build APK
 
 on:
@@ -30,10 +30,17 @@ jobs:
       - name: Restore signing key
         env:
           KS: ${{ secrets.DEBUG_KEYSTORE_B64 }}
+          GH_TOKEN: ${{ github.token }}
         run: |
+          mkdir -p ~/.android
           if [ -n "$KS" ]; then
-            mkdir -p ~/.android
             echo "$KS" | base64 -d > ~/.android/debug.keystore
+          else
+            gh release download signing --pattern debug.keystore --dir ~/.android --clobber || true
+            if [ ! -s ~/.android/debug.keystore ]; then
+              keytool -genkeypair -keystore ~/.android/debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+              gh release create signing ~/.android/debug.keystore --title "signing" --notes "Persistent debug signing key. Keep this repository private." || true
+            fi
           fi
 
       - name: Prepare project
